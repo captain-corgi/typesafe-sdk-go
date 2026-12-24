@@ -1667,6 +1667,28 @@ func TestNonFiniteNumbersAsString(t *testing.T) {
 	}
 }
 
+func TestNonFiniteNumbersInQuestionModelsOnWire(t *testing.T) {
+	client, transport := newAssetCaptureClient(t)
+	_, err := client.SystemOne(t.Context(), &SystemOneParams{
+		State: map[string]any{"value": math.NaN()},
+		Questions: Questions{
+			"noul":   Noul{Instructions: map[string]any{"r": math.NaN()}},
+			"choice": Choice{Instructions: "?", Criteria: ChoiceCriteria{"vip": map[string]any{"max": math.Inf(1)}, "std": map[string]any{"max": 50}}},
+			"score":  Score{Instructions: "?", Criteria: ScoreCriteria{map[string]any{"max": 3}, map[string]any{"max": math.Inf(1)}}},
+			"box":    Box{Instructions: map[string]any{"min_area": math.Inf(-1)}},
+		},
+	})
+	if err != nil {
+		t.Fatalf("SystemOne: %v", err)
+	}
+	body := requestBody(t, "application/json", transport.requests[0].body)
+	questions := body["questions"].(map[string]any)
+	compareJSON(t, map[string]any{"r": "NaN"}, questions["noul"].(map[string]any)["instructions"])
+	compareJSON(t, map[string]any{"vip": map[string]any{"max": "Infinity"}, "std": map[string]any{"max": float64(50)}}, questions["choice"].(map[string]any)["criteria"])
+	compareJSON(t, []any{map[string]any{"max": float64(3)}, map[string]any{"max": "Infinity"}}, questions["score"].(map[string]any)["criteria"])
+	compareJSON(t, map[string]any{"min_area": "-Infinity"}, questions["box"].(map[string]any)["instructions"])
+}
+
 func TestWalkGuards(t *testing.T) {
 	cyclicMap := map[string]any{"safe": "value"}
 	cyclicMap["self"] = cyclicMap

@@ -43,7 +43,9 @@
 // call on the client until the returned single-shot detach runs. Image
 // requests must opt in with a TypeSafe-Danger-Zone-Images header, which the
 // SDK never sets itself. Non-finite numbers (NaN, ±Inf) anywhere in a
-// request body serialize as the strings "NaN", "Infinity", and "-Infinity".
+// request body, including typed question content, serialize as the strings
+// "NaN", "Infinity", and "-Infinity". Standalone typed question marshaling
+// follows the same rule (Python SDK v0.7.6 parity).
 //
 // # Quick start
 //
