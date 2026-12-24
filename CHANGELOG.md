@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Sync to Python SDK v0.7.6 parity (`Version = "0.7.6"`): non-finite
+  numbers in typed question instructions and criteria serialize as strings
+  both in requests and when marshaling the question models directly.
+
 ### Added
 
 - Security hardening options and errors: `WithMaxResponseBodySize`,

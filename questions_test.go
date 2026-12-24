@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"math"
 	"net/http"
 	"os"
 	"os/exec"
@@ -20,6 +21,25 @@ func wireEncode(t *testing.T, value any) map[string]any {
 		t.Fatalf("marshaling %v: %v", value, err)
 	}
 	return decodeJSONMap(t, encoded)
+}
+
+func TestQuestionModelsStringifyNonFiniteNumbers(t *testing.T) {
+	cases := []struct {
+		name     string
+		question Question
+		want     map[string]any
+	}{
+		{"noul", Noul{Instructions: map[string]any{"r": math.NaN()}}, map[string]any{"type": "noul", "instructions": map[string]any{"r": "NaN"}}},
+		{"noul criteria", Noul{Criteria: &NoulCriteria{True: []any{math.Inf(1)}, False: math.Inf(-1)}}, map[string]any{"type": "noul", "criteria": map[string]any{"true": []any{"Infinity"}, "false": "-Infinity"}}},
+		{"choice", Choice{Instructions: "?", Criteria: ChoiceCriteria{"vip": map[string]any{"max": math.Inf(1)}, "std": map[string]any{"max": 50}}}, map[string]any{"type": "choice", "instructions": "?", "criteria": map[string]any{"vip": map[string]any{"max": "Infinity"}, "std": map[string]any{"max": float64(50)}}}},
+		{"score", Score{Instructions: "?", Criteria: ScoreCriteria{map[string]any{"max": 3}, map[string]any{"max": math.Inf(1)}}}, map[string]any{"type": "score", "instructions": "?", "criteria": []any{map[string]any{"max": float64(3)}, map[string]any{"max": "Infinity"}}}},
+		{"box", Box{Instructions: map[string]any{"min_area": math.Inf(-1)}}, map[string]any{"type": "box", "instructions": map[string]any{"min_area": "-Infinity"}}},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			compareJSON(t, tt.want, wireEncode(t, tt.question))
+		})
+	}
 }
 
 func TestNormalizeQuestionsPreservesObjects(t *testing.T) {

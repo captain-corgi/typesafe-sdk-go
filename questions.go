@@ -29,13 +29,13 @@ type NoulCriteria struct {
 	False JSONContent
 }
 
-// MarshalJSON emits only the set criteria keys, preserving nested values
-// verbatim.
+// MarshalJSON emits only the set criteria keys, stringifying non-finite
+// numbers in nested values.
 func (c NoulCriteria) MarshalJSON() ([]byte, error) {
 	buf := bytes.NewBufferString("{")
 	first := true
 	appendField := func(name string, value JSONContent) error {
-		encoded, err := marshalJSONCompact(value)
+		encoded, err := marshalQuestionContent(value)
 		if err != nil {
 			return err
 		}
@@ -78,7 +78,7 @@ func (Noul) isQuestion() {}
 func (q Noul) MarshalJSON() ([]byte, error) {
 	buf := bytes.NewBufferString(`{"type":"noul"`)
 	if q.Instructions != nil {
-		encoded, err := marshalJSONCompact(q.Instructions)
+		encoded, err := marshalQuestionContent(q.Instructions)
 		if err != nil {
 			return nil, err
 		}
@@ -86,7 +86,7 @@ func (q Noul) MarshalJSON() ([]byte, error) {
 		buf.Write(encoded)
 	}
 	if q.Criteria != nil {
-		encoded, err := marshalJSONCompact(q.Criteria)
+		encoded, err := marshalQuestionContent(q.Criteria)
 		if err != nil {
 			return nil, err
 		}
@@ -116,7 +116,7 @@ func (Choice) isQuestion() {}
 func (q Choice) MarshalJSON() ([]byte, error) {
 	buf := bytes.NewBufferString(`{"type":"choice"`)
 	if q.Instructions != nil {
-		encoded, err := marshalJSONCompact(q.Instructions)
+		encoded, err := marshalQuestionContent(q.Instructions)
 		if err != nil {
 			return nil, err
 		}
@@ -126,7 +126,7 @@ func (q Choice) MarshalJSON() ([]byte, error) {
 	buf.WriteString(`,"criteria":`)
 	if q.Criteria == nil {
 		buf.WriteString("null")
-	} else if encoded, err := marshalJSONCompact(map[string]JSONContent(q.Criteria)); err == nil {
+	} else if encoded, err := marshalQuestionContent(map[string]JSONContent(q.Criteria)); err == nil {
 		buf.Write(encoded)
 	} else {
 		return nil, err
@@ -155,7 +155,7 @@ func (Score) isQuestion() {}
 func (q Score) MarshalJSON() ([]byte, error) {
 	buf := bytes.NewBufferString(`{"type":"score"`)
 	if q.Instructions != nil {
-		encoded, err := marshalJSONCompact(q.Instructions)
+		encoded, err := marshalQuestionContent(q.Instructions)
 		if err != nil {
 			return nil, err
 		}
@@ -165,7 +165,7 @@ func (q Score) MarshalJSON() ([]byte, error) {
 	buf.WriteString(`,"criteria":`)
 	if q.Criteria == nil {
 		buf.WriteString("null")
-	} else if encoded, err := marshalJSONCompact([]JSONContent(q.Criteria)); err == nil {
+	} else if encoded, err := marshalQuestionContent([]JSONContent(q.Criteria)); err == nil {
 		buf.Write(encoded)
 	} else {
 		return nil, err
@@ -189,7 +189,7 @@ func (Box) isQuestion() {}
 func (q Box) MarshalJSON() ([]byte, error) {
 	buf := bytes.NewBufferString(`{"type":"box"`)
 	if q.Instructions != nil {
-		encoded, err := marshalJSONCompact(q.Instructions)
+		encoded, err := marshalQuestionContent(q.Instructions)
 		if err != nil {
 			return nil, err
 		}
@@ -425,6 +425,16 @@ func rawCriteriaLength(name string, criteria any) (int, error) {
 		return 0, nil
 	}
 	return 1, nil
+}
+
+// marshalQuestionContent applies the request-body conversion to standalone
+// question marshaling too.
+func marshalQuestionContent(value any) ([]byte, error) {
+	walked, err := rewriteContent(value, newAssetContext(nil))
+	if err != nil {
+		return nil, err
+	}
+	return marshalJSONCompact(walked)
 }
 
 // The typed questions satisfy json.Marshaler through the package.

@@ -8,7 +8,7 @@
 A Go client SDK for the [TypeSafe AI API](https://typesafe.ai) — typed answers
 to named questions about any state, including images, in a single request.
 **Zero runtime dependencies** (Go standard library only), with feature parity
-to the Python SDK v0.7.5.
+to the Python SDK v0.7.6.
 
 ```go
 client, err := typesafe.NewClient() // reads TYPESAFE_API_KEY
@@ -231,10 +231,12 @@ the SDK never auto-sets it; pass it via `WithHeaders` or per-call
 [`examples/multimodal/`](examples/multimodal/).
 
 Non-finite numbers (`NaN`, `±Inf`) anywhere in the body — including
-`ExtraBody` — are serialized as the strings `"NaN"`, `"Infinity"`, and
-`"-Infinity"`, matching the Python SDK. The boundary: this covers values the
-SDK's body walk reaches (string-keyed maps, slices, arrays, pointers); it
-does not cover fields of your own structs (still rejected by `encoding/json`),
+`ExtraBody` and typed question instructions or criteria — are serialized as
+the strings `"NaN"`, `"Infinity"`, and `"-Infinity"`, matching the Python
+SDK v0.7.6. Direct JSON marshaling of typed questions does the same. The
+boundary: this covers values the SDK's body walk reaches (string-keyed maps,
+slices, arrays, pointers); it does not cover fields of your own structs
+(still rejected by `encoding/json`),
 values behind custom `json.Marshaler`/`TextMarshaler` implementations (never
 invoked, per the marshaler-passthrough rule), or maps whose key type is not
 exactly `string` (`map[int]float64`, defined string-key types) — those pass
@@ -449,7 +451,7 @@ TYPESAFE_API_KEY=... go run ./examples/quickstart
 
 ## Deviations from the Python SDK
 
-This port keeps Python v0.7.5 behavior, with deliberate Go adaptations
+This port keeps Python v0.7.6 behavior, with deliberate Go adaptations
 (1–11 predate the v0.7.5 sync; 12–23 were added by it):
 
 1. **No `response_model` overload** — Go structs are the typed response;
